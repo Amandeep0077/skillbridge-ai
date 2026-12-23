@@ -1,0 +1,46 @@
+name: CI - SkillBridge AI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run Alembic migrations & pytest
+        env:
+          DATABASE_URL: sqlite:///./ci_test.db
+          LLM_PROVIDER: fallback
+          EMBEDDING_PROVIDER: lightweight
+        run: |
+          alembic upgrade head
+          pytest -v
+
+  frontend-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies & build
+        run: |
+          npm ci
+          npm run build
